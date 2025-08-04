@@ -1,0 +1,201 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+enum UserRole {
+  USER
+  ADMIN
+  SUPPORT
+}
+
+enum MessageStatus {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+}
+
+model User {
+  id            String        @id @default(uuid())
+  name          String?
+  email         String        @unique
+  password      String
+  role          UserRole      @default(USER)
+  emailVerified Boolean       @default(false)
+  image         String?
+  phone         String?
+  address       String?
+  city          String?
+  state         String?
+  zipCode       String?
+  country       String?       @default("USA")
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  cart          CartItem[]
+  orders        Order[]
+  messages      Message[]
+  testimonials  Testimonial[]
+  reviews       Review[]
+  
+  @@index([email])
+  @@index([role])
+}
+
+model Testimonial {
+  id         String   @id @default(uuid())
+  userId     String
+  content    String
+  rating     Int
+  isApproved Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@index([isApproved])
+}
+
+model Review {
+  id         String   @id @default(uuid())
+  userId     String
+  productId  String
+  rating     Int
+  title      String
+  content    String
+  isApproved Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@index([productId])
+  @@index([isApproved])
+}
+
+model Product {
+  id          String     @id @default(uuid())
+  name        String
+  slug        String     @unique
+  description String
+  price       Float
+  stock       Int        @default(1)
+  category    String
+  condition   String
+  images      String     @default("[]") // Store as JSON string
+  features    String     @default("[]") // Store as JSON string
+  rating      Float      @default(0)
+  reviewCount Int        @default(0)
+  isFeatured  Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  cartItems   CartItem[]
+  orderItems  OrderItem[]
+  reviews     Review[]
+}
+
+model CartItem {
+  id        String   @id @default(uuid())
+  userId    String
+  productId String
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique(fields: [userId, productId])
+}
+
+model Order {
+  id             String      @id @default(uuid())
+  orderNumber    String      @unique
+  userId         String
+  total          Float
+  subtotal       Float
+  tax            Float       @default(0)
+  shippingCost   Float       @default(0)
+  status         String      @default("PENDING") // PENDING, PROCESSING, SHIPPED, DELIVERED, CANCELLED, REFUNDED
+  paymentMethod  String?
+  paymentId      String?
+  paymentStatus  String      @default("PENDING") // PENDING, PAID, FAILED, REFUNDED
+  shippingMethod String?
+  trackingNumber String?
+  shippingAddress String
+  shippingCity    String?
+  shippingState   String?
+  shippingZip     String?
+  shippingCountry String?    @default("USA")
+  billingAddress  String
+  billingCity     String?
+  billingState    String?
+  billingZip      String?
+  billingCountry  String?    @default("USA")
+  notes           String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items           OrderItem[]
+  
+  @@index([userId])
+  @@index([orderNumber])
+  @@index([status])
+  @@index([paymentStatus])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id        String   @id @default(uuid())
+  orderId   String
+  productId String
+  quantity  Int
+  price     Float
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  order     Order    @relation(fields: [orderId], references: [id])
+  product   Product  @relation(fields: [productId], references: [id])
+}
+
+model Message {
+  id          String        @id @default(uuid())
+  userId      String
+  title       String
+  content     String
+  status      String        @default("PENDING") // PENDING, IN_PROGRESS, RESOLVED
+  priority    String?       @default("NORMAL")  // LOW, NORMAL, HIGH, URGENT
+  category    String?                           // General, Support, Billing, etc.
+  assignedTo  String?                           // User ID of the support agent
+  isRead      Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  replies     Reply[]
+  
+  @@index([userId])
+  @@index([status])
+  @@index([assignedTo])
+  @@index([createdAt])
+}
+
+model Reply {
+  id        String   @id @default(uuid())
+  messageId String
+  content   String
+  isAdmin   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  
+  @@index([messageId])
+}
+
+
+
+
